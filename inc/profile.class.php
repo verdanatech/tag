@@ -30,6 +30,8 @@
 
 class PluginTagProfile extends Profile
 {
+    public static $_table = 'glpi_profilerights';
+
     public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
         return self::createTabEntry(__('Tag Management', 'tag'), 0, $item::getType(), PluginTagTag::getIcon());
@@ -80,4 +82,85 @@ class PluginTagProfile extends Profile
 
         return true;
     }
+    public static function init(): void
+    {
+        // Variável global do banco de dados
+        global $DB;
+        // SGBD de consulta ao banco de dados
+        $dbUtil = new \DbUtils();
+        // Buscandos todas as permissões
+       $items = self::getAllRights();
+        $rights = [];
+        foreach ($items as $data):
+            if (!empty($data[0]) && is_array($data[0])):
+                $rights = $rights + $data;
+            else:
+                $rights[] = $data;
+            endif;
+        endforeach;
+        // Gerando os elementos de permissão para o plugin
+        foreach ($rights as $data):
+            $numberElementsInTable = $dbUtil->countElementsInTable(
+                'glpi_profilerights',
+                ['name'     => $data['field']]
+            );
+
+            if ($numberElementsInTable == 0):
+                \ProfileRight::addProfileRights([$data['field']]);
+            endif;
+        endforeach;
+        // Buscando perfis na base de dados
+        $profiles = self::getProfiles($DB, $_SESSION);
+        // Alocando perfis na sessão
+        foreach ($profiles as $profile):
+            $_SESSION['glpiactiveprofile'][$profile['name']] = $profile['rights'];
+        endforeach;
+    }
+
+    private static function getProfiles(
+        ?object $database = null,
+        ?array $session = null
+    ): \DBmysqlIterator|array {
+
+        if (empty($session['glpiactiveprofile']['id'])):
+            return [];
+        endif;
+
+        // Buscando perfis do plugin
+        $criteria = [
+            'SELECT'    => '*',
+            'FROM'      => self::$_table,
+            'WHERE'     => [
+                'profiles_id'   => $session['glpiactiveprofile']['id'],
+                'OR' => [
+                    [
+                        'name' => ['LIKE', 'plugin_tag' . '%' 
+                    ]],
+                    [
+                        'name' => 
+                         [ 'LIKE',
+
+                        '%plugin_tag%']
+                    ]
+                ]
+            ]
+        ];
+        $profiles = $database->request($criteria);
+
+        // Retorno
+        return $profiles;
+    }
+
+    public static function getAllRights($all = false)
+    {
+    return [
+        [
+            'itemtype' => 'PluginTagTag',
+            'label'    => PluginTagTag::getTypeName(Session::getPluralNumber()),
+            'field'    => 'plugin_tag_tag',
+            'rights'   => [READ, CREATE, UPDATE, DELETE]
+        ]
+    ];
+}
+
 }
