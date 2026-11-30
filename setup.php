@@ -96,6 +96,10 @@ function plugin_init_tag()
         if (Plugin::isPluginActive('webapplications') && class_exists(Webapplication::class)) {
             $CFG_GLPI['plugin_tag_itemtypes'][__s('Assets')][] = Webapplication::class;
         }
+        
+        
+        PluginTagProfile::init();
+
 
         // Plugin fusioninventory
         if (Plugin::isPluginActive('fusioninventory')) {
@@ -162,7 +166,7 @@ function plugin_init_tag()
         }
 
         ImportMapGenerator::getInstance()->registerModulesPath('tag', '/public/js/modules');
-
+ // Inicializar permissões
         Plugin::registerClass('PluginTagProfile', ['addtabon' => ['Profile']]);
         Plugin::registerClass('PluginTagConfig', ['addtabon' => 'Config']);
 
